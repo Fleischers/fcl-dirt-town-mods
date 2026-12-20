@@ -1,0 +1,398 @@
+name = "Bohdan A092 (Yellow)"
+
+# Native Dirt Town Format 2; no loader dependencies or DLLs.
+# Coordinate system: +x left (driver side), +y up (ground = 0), +z forward.
+# Modeled after Kyiv Route 578 Bohdan A092 (plate AA 1754 TP).
+
+[scripts]
+step = "bohdan_doors.luau"
+
+[model]
+file = "bohdan.mesh"
+rig = "bohdan_rig.toml"
+frames = [{ body = "chassis" }]
+
+[[body]]
+name = "chassis"
+part = "body"
+mass = 5200
+center_of_mass = [0.0, 1.02, -0.08]
+damping = { linear = 0.06, angular = 0.45 }
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [
+  # Narrow lower steel frame rail (full wheel-arch clearance)
+  { box = [0.70, 0.24, 3.55], at = [0.0, 0.72, -0.15] },
+  # Main cabin upper shell above wheel arches
+  { box = [1.14, 0.80, 3.44], at = [0.0, 1.92, -0.18] },
+  # Front lower nose / bumper
+  { box = [1.12, 0.42, 0.46], at = [0.0, 0.88, 3.06] },
+  # Rear lower overhang / bumper
+  { box = [1.12, 0.42, 0.62], at = [0.0, 0.88, -3.20] },
+  # Roof cap
+  { box = [1.06, 0.08, 3.30], at = [0.0, 2.74, -0.22] }
+]
+
+[wheels]
+radius = 0.44
+width = 0.26
+mass = 95
+rim_radius = 0.25
+suspension_min = 0.02
+suspension_max = 0.13
+suspension_freq = 2.4
+suspension_damping = 0.96
+tyre_freq = 3.3
+tyre_damping = 0.95
+tyre_pressure = 260
+friction = 1.0
+longitudinal_friction = 0.72
+lateral_friction = 0.62
+wear = 2
+shear_gain = 5
+compact_depth = 0.08
+
+[[axle]]
+name = "front_axle"
+body = "chassis"
+z = 1.95
+y = 0.48
+track = 1.92
+mount = "strut"
+
+[[axle]]
+name = "rear_axle"
+body = "chassis"
+z = -1.85
+y = 0.48
+track = 1.92
+mount = "strut"
+
+[[seat]]
+name = "cab"
+body = "chassis"
+part = "cab_seat"
+spring = { hz = 1.8, damping = 0.72, travel = 0.02 }
+eye = [0.66, 2.02, 2.45]
+fov_deg = 82
+chase_focus = { body = "chassis", at = [0.0, 1.55, -0.15] }
+chase_set = "drive"
+
+# Left-side (+X) passenger seats
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, 1.55]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, 0.70]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, -0.15]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, -1.00]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, -1.85]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.74, 1.98, -2.65]
+
+# Right-side (-X, curbside) passenger seats between front & rear doors
+[[passenger_seat]]
+body = "chassis"
+at = [-0.74, 1.98, 0.15]
+
+[[passenger_seat]]
+body = "chassis"
+at = [-0.74, 1.98, -0.65]
+
+[[passenger_seat]]
+body = "chassis"
+at = [-0.74, 1.98, -1.40]
+
+# Rear bench (4 seats across the back)
+[[passenger_seat]]
+body = "chassis"
+at = [0.78, 2.02, -3.35]
+
+[[passenger_seat]]
+body = "chassis"
+at = [0.26, 2.02, -3.35]
+
+[[passenger_seat]]
+body = "chassis"
+at = [-0.26, 2.02, -3.35]
+
+[[passenger_seat]]
+body = "chassis"
+at = [-0.78, 2.02, -3.35]
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.5
+idle_rpm = 750
+rated_rpm = 3200
+
+[[road_drive]]
+name = "drive"
+engine = "engine"
+axles = ["front_axle", "rear_axle"]
+throttle = "throttle.value"
+steer = "steer.value"
+brake = "service.value"
+park = "park.value"
+engine_torque = 1050
+gear_ratios = [5.1, 3.1, 2.0, 1.35, 1.0]
+reverse_ratios = [-5.0]
+differential_ratio = 4.6
+four_wheel_drive = false
+limited_slip = 1.2
+steer_max_deg = 40
+steer_rate = 1.45
+brake_torque = 9500
+max_speed = 25.0
+torque_curve = [0.82, 1.0, 0.78]
+torque_peak_at = 0.50
+shift_up_frac = 0.90
+shift_down_idle = 2.8
+engine_inertia = 1.1
+
+[[control]]
+name = "throttle"
+label = "Drive"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "RT / LT"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["right", "left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "service"
+label = "Service brake"
+kind = "hold"
+key = "Space"
+pad = "d-pad left"
+
+[[control]]
+name = "park"
+label = "Parking brake"
+kind = "hold"
+key = "B"
+pad = "d-pad right"
+
+[[control]]
+name = "doors"
+label = "Open or close doors"
+kind = "press"
+key = "O"
+pad = "Y"
+
+# Hinged pneumatic front & rear curbside doors (swing 86 deg INWARD on O, like real Bohdan A092!)
+[[body]]
+name = "door_front"
+part = "door_front"
+drawn = "joint"
+origin = [-1.18, 1.46, 1.32]
+mass = 24
+center_of_mass = [-1.18, 1.46, 0.96]
+inertia = [8.0, 4.0, 8.0]
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [{ box = [0.02, 0.04, 0.04], at = [-1.18, 1.46, 1.32], ground = false }]
+
+[[joint]]
+name = "door_front_hinge"
+kind = "hinge"
+parent = "chassis"
+child = "door_front"
+at = [-1.18, 1.46, 1.32]
+axis = [0.0, -1.0, 0.0]
+min_deg = 0
+max_deg = 86
+start_deg = 0
+
+[[body]]
+name = "door_rear"
+part = "door_rear"
+drawn = "joint"
+origin = [-1.18, 1.46, -2.46]
+mass = 24
+center_of_mass = [-1.18, 1.46, -2.82]
+inertia = [8.0, 4.0, 8.0]
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [{ box = [0.02, 0.04, 0.04], at = [-1.18, 1.46, -2.46], ground = false }]
+
+[[joint]]
+name = "door_rear_hinge"
+kind = "hinge"
+parent = "chassis"
+child = "door_rear"
+at = [-1.18, 1.46, -2.46]
+axis = [0.0, -1.0, 0.0]
+min_deg = 0
+max_deg = 86
+start_deg = 0
+
+[[pump]]
+name = "door_pump"
+engine = "engine"
+
+[[ram]]
+name = "door_front_ram"
+joint = "door_front_hinge"
+pump = "door_pump"
+rate_deg = 65
+relief = 6000
+inertia = 18
+damping = 2.5
+
+[[ram]]
+name = "door_rear_ram"
+joint = "door_rear_hinge"
+pump = "door_pump"
+rate_deg = 65
+relief = 6000
+inertia = 18
+damping = 2.5
+
+[[driver]]
+seat = "cab"
+clip = "Drive_Truck"
+on = "cab_seat"
+hands = [{ part = "cab_wheel", mark = "grip_l" }, { part = "cab_wheel", mark = "grip_r" }]
+feet = [{}, {}]
+[driver.rim]
+wheel_ratio = 7.2
+wheel_rate_deg = 420
+
+# v1 procedural 4-cylinder commercial bus engine voice (custom diesel .wav loops planned for v2)
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.36
+load_lift = 0.55
+cab_fan = 0.15
+cylinders = 4
+strokes = 4
+ignition = "spark"
+firing_order = [1, 3, 4, 2]
+runners_m = [0.46, 0.48, 0.48, 0.46]
+runner_loss_db = 7.0
+pipe_m = 3.2
+muffler_m = 0.85
+muffler_area = 6.5
+stack_m = 0.9
+packing_hz = 620
+outlet_hz = 1150
+knock = 0.55
+block_modes_hz = [280, 480, 790, 1280, 2100]
+mode_q = 10.0
+valves = 0.55
+turbo = 4.5
+spool_s = 0.65
+fan = 0.55
+intake = 0.85
+intake_hz = 85
+idle_charge = 0.28
+wander = 0.015
+
+# Front dual round headlamps + amber turn markers
+[[lamp]]
+part = "headlamp_left"
+at = [0.74, 0.63, 3.56]
+aim = [0.0, -0.09, 1.0]
+
+[[lamp]]
+part = "headlamp_right"
+at = [-0.74, 0.63, 3.56]
+aim = [0.0, -0.09, 1.0]
+
+[[lamp]]
+part = "marker_front_left"
+kind = "marker"
+at = [0.98, 0.63, 3.54]
+aim = [0.35, 0.0, 0.94]
+
+[[lamp]]
+part = "marker_front_right"
+kind = "marker"
+at = [-0.98, 0.63, 3.54]
+aim = [-0.35, 0.0, 0.94]
+
+# Front roof clearance markers
+[[lamp]]
+part = "roof_marker_left"
+kind = "marker"
+at = [0.92, 2.71, 3.16]
+aim = [0.0, 0.0, 1.0]
+
+[[lamp]]
+part = "roof_marker_right"
+kind = "marker"
+at = [-0.92, 2.71, 3.16]
+aim = [0.0, 0.0, 1.0]
+
+# Rear 4-round tail & backup lamps
+[[lamp]]
+part = "rear_lamp_left"
+kind = "tail"
+at = [0.99, 1.25, -3.86]
+aim = [0.0, -0.08, -1.0]
+
+[[lamp]]
+part = "rear_lamp_right"
+kind = "tail"
+at = [-0.99, 1.25, -3.86]
+aim = [0.0, -0.08, -1.0]
+
+[[lamp]]
+part = "rear_backup_left"
+kind = "backup"
+at = [0.99, 0.99, -3.86]
+aim = [0.0, -0.10, -1.0]
+
+[[lamp]]
+part = "rear_backup_right"
+kind = "backup"
+at = [-0.99, 0.99, -3.86]
+aim = [0.0, -0.10, -1.0]
+
+[exhaust]
+part = "rear_exhaust"
+at = [0.76, 0.34, -3.84]
+aim = [0.0, -0.15, -0.99]
+
+[[recovery]]
+body = "chassis"
+side = "front"
+name = "front left tow eye"
+at = [0.58, 0.46, 3.55]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "front"
+name = "front right tow eye"
+at = [-0.58, 0.46, 3.55]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "rear"
+name = "rear tow eye"
+at = [0.0, 0.48, -3.85]
+drawn = false

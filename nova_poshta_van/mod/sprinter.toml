@@ -1,0 +1,341 @@
+name = "Nova Poshta Van (Sprinter)"
+
+# Native Dirt Town Format 2; no loader dependencies or DLLs.
+# Coordinate system: +x left (driver side, LHD), +y up (ground = 0), +z forward.
+# Modeled after the modern white & red Nova Poshta courier van from reference photo (plate НОВА 07).
+
+[scripts]
+step = "sprinter_doors.luau"
+
+[model]
+file = "sprinter.mesh"
+rig = "sprinter_rig.toml"
+frames = [{ body = "chassis" }]
+
+[[body]]
+name = "chassis"
+part = "body"
+mass = 1750
+center_of_mass = [0.0, 0.72, 0.08]
+damping = { linear = 0.05, angular = 0.38 }
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [
+  # Narrow lower frame rail between wheels (full wheel-arch clearance)
+  { box = [0.54, 0.14, 2.15], at = [0.0, 0.46, 0.02] },
+  # Main cab & cargo shell above wheel arches
+  { box = [0.90, 0.52, 1.80], at = [0.0, 1.28, -0.52] },
+  # Front sloped engine bay & bumper
+  { box = [0.88, 0.32, 0.52], at = [0.0, 0.68, 1.84] },
+  # Rounded roof cap
+  { box = [0.76, 0.08, 1.48], at = [0.0, 1.81, -0.78] }
+]
+
+[wheels]
+radius = 0.34
+width = 0.22
+mass = 28
+rim_radius = 0.195
+suspension_min = 0.02
+suspension_max = 0.11
+suspension_freq = 2.7
+suspension_damping = 0.94
+tyre_freq = 3.6
+tyre_damping = 0.94
+tyre_pressure = 240
+friction = 1.08
+longitudinal_friction = 0.82
+lateral_friction = 0.72
+wear = 2
+shear_gain = 5
+compact_depth = 0.05
+
+[[axle]]
+name = "front_axle"
+body = "chassis"
+z = 1.48
+y = 0.39
+track = 1.64
+mount = "strut"
+
+[[axle]]
+name = "rear_axle"
+body = "chassis"
+z = -1.48
+y = 0.39
+track = 1.64
+mount = "strut"
+
+[[seat]]
+name = "cab"
+body = "chassis"
+part = "cab_seat"
+spring = { hz = 2.1, damping = 0.74, travel = 0.02 }
+eye = [0.46, 1.46, 0.62]
+fov_deg = 82
+chase_focus = { body = "chassis", at = [0.0, 1.12, -0.10] }
+chase_set = "drive"
+
+# Front 2-person passenger bench (1+2 commercial courier cab)
+[[passenger_seat]]
+body = "chassis"
+at = [-0.06, 1.44, 0.60]
+
+[[passenger_seat]]
+body = "chassis"
+at = [-0.50, 1.44, 0.60]
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.1
+idle_rpm = 750
+rated_rpm = 4200
+
+[[road_drive]]
+name = "drive"
+engine = "engine"
+axles = ["front_axle", "rear_axle"]
+throttle = "throttle.value"
+steer = "steer.value"
+brake = "service.value"
+park = "park.value"
+engine_torque = 580
+gear_ratios = [4.0, 2.55, 1.68, 1.20, 0.90]
+reverse_ratios = [-3.9]
+differential_ratio = 4.0
+four_wheel_drive = false
+limited_slip = 1.3
+steer_max_deg = 38
+steer_rate = 1.80
+brake_torque = 5400
+max_speed = 33.5
+torque_curve = [0.85, 1.0, 0.82]
+torque_peak_at = 0.45
+shift_up_frac = 0.88
+shift_down_idle = 2.5
+engine_inertia = 0.65
+
+[[control]]
+name = "throttle"
+label = "Drive"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "RT / LT"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["right", "left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "service"
+label = "Service brake"
+kind = "hold"
+key = "Space"
+pad = "d-pad left"
+
+[[control]]
+name = "park"
+label = "Parking brake"
+kind = "hold"
+key = "B"
+pad = "d-pad right"
+
+[[control]]
+name = "doors"
+label = "Open or close cargo doors"
+kind = "press"
+key = "O"
+pad = "Y"
+
+# Rear double cargo doors (swing 135 deg OUTWARD on O!)
+# Left door: hinge at (+0.76, 1.11, -2.35), leaf extends along r = (-0.755, 0, 0).
+# axis x r = (0, -1, 0) x (-0.755, 0, 0) = (0, 0, -0.755) -> swings OUTWARD (-Z)!
+[[body]]
+name = "door_rear_l"
+part = "door_rear_l"
+drawn = "joint"
+origin = [0.76, 1.11, -2.35]
+mass = 15
+center_of_mass = [0.38, 1.11, -2.35]
+inertia = [5.0, 2.5, 5.0]
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [{ box = [0.04, 0.04, 0.02], at = [0.76, 1.11, -2.35], ground = false }]
+
+[[joint]]
+name = "door_rear_l_hinge"
+kind = "hinge"
+parent = "chassis"
+child = "door_rear_l"
+at = [0.76, 1.11, -2.35]
+axis = [0.0, -1.0, 0.0]
+min_deg = 0
+max_deg = 135
+start_deg = 0
+
+# Right door: hinge at (-0.76, 1.11, -2.35), leaf extends along r = (+0.755, 0, 0).
+# axis x r = (0, +1, 0) x (+0.755, 0, 0) = (0, 0, -0.755) -> swings OUTWARD (-Z)!
+[[body]]
+name = "door_rear_r"
+part = "door_rear_r"
+drawn = "joint"
+origin = [-0.76, 1.11, -2.35]
+mass = 15
+center_of_mass = [-0.38, 1.11, -2.35]
+inertia = [5.0, 2.5, 5.0]
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [{ box = [0.04, 0.04, 0.02], at = [-0.76, 1.11, -2.35], ground = false }]
+
+[[joint]]
+name = "door_rear_r_hinge"
+kind = "hinge"
+parent = "chassis"
+child = "door_rear_r"
+at = [-0.76, 1.11, -2.35]
+axis = [0.0, 1.0, 0.0]
+min_deg = 0
+max_deg = 135
+start_deg = 0
+
+[[pump]]
+name = "door_pump"
+engine = "engine"
+
+[[ram]]
+name = "door_rear_l_ram"
+joint = "door_rear_l_hinge"
+pump = "door_pump"
+rate_deg = 95
+relief = 6000
+inertia = 12
+damping = 2.2
+
+[[ram]]
+name = "door_rear_r_ram"
+joint = "door_rear_r_hinge"
+pump = "door_pump"
+rate_deg = 95
+relief = 6000
+inertia = 12
+damping = 2.2
+
+[[driver]]
+seat = "cab"
+clip = "Drive_Truck"
+on = "cab_seat"
+hands = [{ part = "cab_wheel", mark = "grip_l" }, { part = "cab_wheel", mark = "grip_r" }]
+feet = [{}, {}]
+[driver.rim]
+wheel_ratio = 6.2
+wheel_rate_deg = 480
+
+# v1 procedural 4-cylinder courier van engine voice (no .wav dependencies)
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.32
+load_lift = 0.50
+cab_fan = 0.14
+cylinders = 4
+strokes = 4
+ignition = "spark"
+firing_order = [1, 3, 4, 2]
+runners_m = [0.40, 0.42, 0.42, 0.40]
+runner_loss_db = 6.2
+pipe_m = 2.5
+muffler_m = 0.72
+muffler_area = 5.8
+stack_m = 0.7
+packing_hz = 720
+outlet_hz = 1350
+knock = 0.42
+block_modes_hz = [330, 560, 910, 1460, 2350]
+mode_q = 9.0
+valves = 0.48
+turbo = 5.4
+spool_s = 0.50
+fan = 0.44
+intake = 0.78
+intake_hz = 100
+idle_charge = 0.24
+wander = 0.012
+
+# Sleek modern courier headlamps + corner turn signals
+[[lamp]]
+part = "headlamp_left"
+at = [0.64, 0.80, 2.34]
+aim = [0.0, -0.09, 1.0]
+
+[[lamp]]
+part = "headlamp_right"
+at = [-0.64, 0.80, 2.34]
+aim = [0.0, -0.09, 1.0]
+
+[[lamp]]
+part = "marker_front_left"
+kind = "marker"
+at = [0.82, 0.82, 2.26]
+aim = [0.35, 0.0, 0.94]
+
+[[lamp]]
+part = "marker_front_right"
+kind = "marker"
+at = [-0.82, 0.82, 2.26]
+aim = [-0.35, 0.0, 0.94]
+
+# Vertical modern courier rear tail & backup lamps
+[[lamp]]
+part = "rear_lamp_left"
+kind = "tail"
+at = [0.84, 0.98, -2.37]
+aim = [0.0, -0.08, -1.0]
+
+[[lamp]]
+part = "rear_lamp_right"
+kind = "tail"
+at = [-0.84, 0.98, -2.37]
+aim = [0.0, -0.08, -1.0]
+
+[[lamp]]
+part = "rear_backup_left"
+kind = "backup"
+at = [0.84, 0.72, -2.37]
+aim = [0.0, -0.10, -1.0]
+
+[[lamp]]
+part = "rear_backup_right"
+kind = "backup"
+at = [-0.84, 0.72, -2.37]
+aim = [0.0, -0.10, -1.0]
+
+[exhaust]
+part = "rear_exhaust"
+at = [0.58, 0.28, -2.34]
+aim = [0.0, -0.15, -0.99]
+
+[[recovery]]
+body = "chassis"
+side = "front"
+name = "front left tow eye"
+at = [0.44, 0.38, 2.40]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "front"
+name = "front right tow eye"
+at = [-0.44, 0.38, 2.40]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "rear"
+name = "rear tow eye"
+at = [0.0, 0.38, -2.42]
+drawn = false

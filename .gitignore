@@ -1,0 +1,11 @@
+# Exclude game reference assets (not part of custom mods)
+reference/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Blender backup files
+*.blend1
+*.blend2

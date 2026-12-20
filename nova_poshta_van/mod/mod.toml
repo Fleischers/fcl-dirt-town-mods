@@ -1,0 +1,9 @@
+format = 2
+id = "nova_poshta_van"
+name = "Nova Poshta Van (Sprinter)"
+author = "Fleischers"
+version = 1
+
+[[item]]
+id = "nova_poshta_sprinter"
+file = "sprinter.toml"

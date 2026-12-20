@@ -1,0 +1,9 @@
+format = 2
+id = "bohdan_a092_bus"
+name = "Bohdan Bus (Yellow)"
+author = "Fleischers"
+version = 1
+
+[[item]]
+id = "bohdan_a092_yellow"
+file = "bohdan.toml"
