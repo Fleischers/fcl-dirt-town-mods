@@ -458,80 +458,172 @@ def draw_text_x(part, text, x_pos, cy, cz, char_w, char_h, spacing, col, facing_
 # ---------------------------------------------------------------------------
 
 def build_wheel(part, is_left=True, is_rear=False):
-    """Builds a commercial Bohdan A092 wheel centered at local (0, 0, 0).
-    Radius = 0.44 m, Width = 0.26 m, Rim radius = 0.25 m.
+    """Builds a detailed Bohdan A092 commercial 215/75 R17.5 wheel centered at local (0, 0, 0).
+    Radius = 0.40 m, Rim radius = 0.235 m, Width = 0.225 m.
+    Features:
+      - Smooth rounded commercial tire sidewall profile (no boxy cylinder edge!)
+      - 3D circumferential ribs + 32 shoulder tread lugs around the tire
+      - Front: convex Isuzu/Bohdan stamped steel wheel with 6 lug nuts & center hub
+      - Rear: deep-dish dual-style commercial wheel cavity with recessed hub & bolts
     Outward face is +X for left wheels, -X for right wheels.
     """
-    radius = 0.44
-    rim_r = 0.25
-    width = 0.26
-    segs = 28
+    radius = 0.40
+    rim_r = 0.235
+    width = 0.225
+    segs = 32
     out_dir = 1.0 if is_left else -1.0
-    x_out = out_dir * (width * 0.5)
+    half_w = width * 0.5
+    x_out = out_dir * half_w
     x_in = -x_out
 
-    # Main tire tread cylinder (slightly rounded shoulder via 3 rings)
-    tread_w = width * 0.80
-    part.add_cylinder_x(0.0, 0.0, 0.0, radius, tread_w, segs, COL_TIRE, MAT_OPAQUE, cap_left=False, cap_right=False)
+    # 1. Smooth Lathe Profile for Tire Carcass (x_signed_from_center, r)
+    # Builds rounded bead -> bulging sidewall -> curved shoulder -> flat tread crown with 3 ribs
+    profile = [
+        (-half_w * 0.88, rim_r),
+        (-half_w * 0.98, rim_r + 0.045),
+        (-half_w * 1.02, rim_r + 0.100),   # subtle sidewall bulge
+        (-half_w * 0.94, radius - 0.032),  # curved shoulder
+        (-half_w * 0.78, radius - 0.008),  # outer tread edge
+        (-half_w * 0.40, radius - 0.005),
+        (-half_w * 0.30, radius - 0.015),  # longitudinal groove 1
+        (-half_w * 0.22, radius - 0.004),
+        (0.0,            radius - 0.003),  # center rib
+        (half_w * 0.22,  radius - 0.004),
+        (half_w * 0.30,  radius - 0.015),  # longitudinal groove 2
+        (half_w * 0.40,  radius - 0.005),
+        (half_w * 0.78,  radius - 0.008),
+        (half_w * 0.94,  radius - 0.032),
+        (half_w * 1.02,  rim_r + 0.100),
+        (half_w * 0.98,  rim_r + 0.045),
+        (half_w * 0.88,  rim_r),
+    ]
 
-    # Shoulder chamfers (tread_w/2 -> width/2, radius -> radius - 0.025)
-    r_sh = radius - 0.025
-    for side in (-1.0, 1.0):
-        xa = side * (tread_w * 0.5)
-        xb = side * (width * 0.5)
+    for p_i in range(len(profile) - 1):
+        xa, ra = profile[p_i]
+        xb, rb = profile[p_i + 1]
+        is_tread = (abs(xa) <= half_w * 0.80 and abs(xb) <= half_w * 0.80)
+        col = COL_TIRE if is_tread else COL_TIRE_SIDE
+        # Outward profile normal in (x, r) plane
+        dx = xb - xa
+        dr = rb - ra
+        # Since profile moves from -x to +x over top (+r), outward normal is (-dr, +dx)
+        nx_p, nr_p = -dr, dx
+        nl = math.sqrt(nx_p * nx_p + nr_p * nr_p) or 1.0
+        nx_p, nr_p = nx_p / nl, nr_p / nl
         for i in range(segs):
             a0 = 2.0 * math.pi * i / segs
             a1 = 2.0 * math.pi * (i + 1) / segs
             c0, s0 = math.cos(a0), math.sin(a0)
             c1, s1 = math.cos(a1), math.sin(a1)
-            pa0 = (xa, radius * s0, radius * c0)
-            pa1 = (xa, radius * s1, radius * c1)
-            pb0 = (xb, r_sh * s0, r_sh * c0)
-            pb1 = (xb, r_sh * s1, r_sh * c1)
-            dn = v_norm((side * 0.6, (s0 + s1) * 0.5, (c0 + c1) * 0.5))
-            part.add_quad(pa0, pb0, pb1, pa1, COL_TIRE_SIDE, MAT_OPAQUE, desired_n=dn)
+            p00 = (xa, ra * s0, ra * c0)
+            p01 = (xa, ra * s1, ra * c1)
+            p10 = (xb, rb * s0, rb * c0)
+            p11 = (xb, rb * s1, rb * c1)
+            n0 = v_norm((nx_p, nr_p * s0, nr_p * c0))
+            n1 = v_norm((nx_p, nr_p * s1, nr_p * c1))
+            mid_n = v_norm((nx_p, nr_p * (s0 + s1) * 0.5, nr_p * (c0 + c1) * 0.5))
+            part.add_tri(p00, p10, p11, col, MAT_OPAQUE, n0=n0, n1=n0, n2=n1, desired_n=mid_n)
+            part.add_tri(p00, p11, p01, col, MAT_OPAQUE, n0=n0, n1=n1, n2=n1, desired_n=mid_n)
 
-    # Sidewall rings (rim_r to r_sh)
-    part.add_annulus_x(x_out, 0.0, 0.0, rim_r, r_sh, segs, COL_TIRE_SIDE, MAT_OPAQUE, facing_x=out_dir)
-    part.add_annulus_x(x_in, 0.0, 0.0, rim_r, r_sh, segs, COL_TIRE_SIDE, MAT_OPAQUE, facing_x=-out_dir)
-
-    # Inner drum / wheel back plate
-    part.add_cylinder_x(x_in * 0.55, 0.0, 0.0, rim_r, width * 0.45, segs, COL_CHASSIS, MAT_OPAQUE, cap_left=True, cap_right=True)
-
-    # Commercial steel rim dish (recessed deeper on rear dual-style wheel!)
-    dish_depth = 0.095 if is_rear else 0.045
-    x_dish = x_out - out_dir * dish_depth
-    # Rim lip ring
-    part.add_annulus_x(x_out, 0.0, 0.0, rim_r - 0.028, rim_r, segs, COL_STEEL_RIM, MAT_OPAQUE, facing_x=out_dir)
-    # Dish inner barrel wall
-    for i in range(segs):
-        a0 = 2.0 * math.pi * i / segs
-        a1 = 2.0 * math.pi * (i + 1) / segs
+    # 2. 3D Shoulder Tread Blocks around the tire (breaks up smooth cylinder silhouette!)
+    n_lugs = 28
+    lug_r_in = radius - 0.011
+    lug_r_out = radius + 0.004
+    for i in range(n_lugs):
+        a0 = 2.0 * math.pi * i / n_lugs
+        a1 = a0 + (2.0 * math.pi / n_lugs) * 0.58
         c0, s0 = math.cos(a0), math.sin(a0)
         c1, s1 = math.cos(a1), math.sin(a1)
-        ri = rim_r - 0.028
-        p00 = (x_out, ri * s0, ri * c0)
-        p01 = (x_out, ri * s1, ri * c1)
-        p10 = (x_dish, ri * 0.88 * s0, ri * 0.88 * c0)
-        p11 = (x_dish, ri * 0.88 * s1, ri * 0.88 * c1)
-        dn = v_norm((out_dir * 0.2, -(s0 + s1) * 0.5, -(c0 + c1) * 0.5))
-        part.add_quad(p00, p10, p11, p01, COL_STEEL_RIM, MAT_OPAQUE, desired_n=dn)
+        mid_n = v_norm((0.0, (s0 + s1) * 0.5, (c0 + c1) * 0.5))
+        for side_s in (-1.0, 1.0):
+            # Outer shoulder tread lug
+            x0 = side_s * (half_w * 0.42)
+            x1 = side_s * (half_w * 0.78)
+            if x0 > x1:
+                x0, x1 = x1, x0
+            # Top face of lug
+            p00 = (x0, lug_r_out * s0, lug_r_out * c0)
+            p01 = (x0, lug_r_out * s1, lug_r_out * c1)
+            p10 = (x1, lug_r_out * s0, lug_r_out * c0)
+            p11 = (x1, lug_r_out * s1, lug_r_out * c1)
+            part.add_quad(p00, p10, p11, p01, COL_TIRE, MAT_OPAQUE, desired_n=mid_n)
+            # Leading & trailing vertical lug walls
+            q00 = (x0, lug_r_in * s0, lug_r_in * c0)
+            q10 = (x1, lug_r_in * s0, lug_r_in * c0)
+            q01 = (x0, lug_r_in * s1, lug_r_in * c1)
+            q11 = (x1, lug_r_in * s1, lug_r_in * c1)
+            t0 = v_norm((0.0, -c0, s0))
+            t1 = v_norm((0.0, c1, -s1))
+            part.add_quad(q00, q10, p10, p00, COL_TIRE, MAT_OPAQUE, desired_n=t0)
+            part.add_quad(p01, p11, q11, q01, COL_TIRE, MAT_OPAQUE, desired_n=t1)
 
-    # Steel wheel face disc
-    part.add_annulus_x(x_dish, 0.0, 0.0, 0.08, (rim_r - 0.028) * 0.88, segs, COL_STEEL_RIM, MAT_OPAQUE, facing_x=out_dir)
+    # 3. Inner Brake Drum / Backing Plate
+    part.add_cylinder_x(x_in * 0.55, 0.0, 0.0, rim_r * 0.96, width * 0.36, 24, COL_CHASSIS, MAT_OPAQUE, cap_left=True, cap_right=True)
 
-    # Dark hubcap & 6 lug nuts (distinctive Isuzu/Bohdan 6-lug steel wheel look)
-    hub_h = 0.055 if is_rear else 0.032
-    part.add_cylinder_x(x_dish + out_dir * (hub_h * 0.5), 0.0, 0.0, 0.078, hub_h, 16, COL_STEEL_HUB, MAT_OPAQUE, cap_left=True, cap_right=True)
+    # 4. Authentic Bohdan A092 / Isuzu Commercial 17.5" Stamped Steel Rim
+    x_rim_lip = out_dir * (half_w * 0.88)
+    # Outer rolled steel rim flange ring
+    part.add_annulus_x(x_rim_lip, 0.0, 0.0, rim_r - 0.026, rim_r + 0.004, segs, COL_STEEL_RIM, MAT_OPAQUE, facing_x=out_dir)
+
+    if is_rear:
+        # Rear wheel: deep concave dish (classic dual-rear commercial bus look!)
+        x_dish = x_rim_lip - out_dir * 0.115
+        for i in range(segs):
+            a0 = 2.0 * math.pi * i / segs
+            a1 = 2.0 * math.pi * (i + 1) / segs
+            c0, s0 = math.cos(a0), math.sin(a0)
+            c1, s1 = math.cos(a1), math.sin(a1)
+            ro = rim_r - 0.026
+            ri = rim_r * 0.72
+            p00 = (x_rim_lip, ro * s0, ro * c0)
+            p01 = (x_rim_lip, ro * s1, ro * c1)
+            p10 = (x_dish, ri * s0, ri * c0)
+            p11 = (x_dish, ri * s1, ri * c1)
+            dn = v_norm((out_dir * 0.35, -(s0 + s1) * 0.5, -(c0 + c1) * 0.5))
+            part.add_quad(p00, p10, p11, p01, COL_STEEL_RIM, MAT_OPAQUE, desired_n=dn)
+        # Inner steel mounting face
+        part.add_annulus_x(x_dish, 0.0, 0.0, 0.068, rim_r * 0.72, segs, COL_STEEL_RIM, MAT_OPAQUE, facing_x=out_dir)
+        # Deep-set axle hub sticking out from center of dish
+        part.add_cylinder_x(x_dish + out_dir * 0.042, 0.0, 0.0, 0.068, 0.084, 16, COL_STEEL_HUB, MAT_OPAQUE, cap_left=True, cap_right=True)
+        bolt_x = x_dish + out_dir * 0.012
+        vent_x = x_dish + out_dir * 0.005
+    else:
+        # Front wheel: stepped outer ring -> convex domed Isuzu/Bohdan steel wheel center!
+        x_step = x_rim_lip - out_dir * 0.028
+        x_dome = x_rim_lip + out_dir * 0.014
+        for i in range(segs):
+            a0 = 2.0 * math.pi * i / segs
+            a1 = 2.0 * math.pi * (i + 1) / segs
+            c0, s0 = math.cos(a0), math.sin(a0)
+            c1, s1 = math.cos(a1), math.sin(a1)
+            r0 = rim_r - 0.026
+            r1 = rim_r - 0.046
+            r2 = 0.135
+            # Short recessed bead step
+            dn_step = v_norm((out_dir * 0.4, -(s0 + s1) * 0.5, -(c0 + c1) * 0.5))
+            part.add_quad((x_rim_lip, r0 * s0, r0 * c0), (x_step, r1 * s0, r1 * c0),
+                          (x_step, r1 * s1, r1 * c1), (x_rim_lip, r0 * s1, r0 * c1),
+                          COL_STEEL_RIM, MAT_OPAQUE, desired_n=dn_step)
+            # Convex steel wheel dome rising outward toward center
+            dn_dome = v_norm((out_dir * 0.85, (s0 + s1) * 0.25, (c0 + c1) * 0.25))
+            part.add_quad((x_step, r1 * s0, r1 * c0), (x_dome, r2 * s0, r2 * c0),
+                          (x_dome, r2 * s1, r2 * c1), (x_step, r1 * s1, r1 * c1),
+                          COL_STEEL_RIM, MAT_OPAQUE, desired_n=dn_dome)
+        # Flat center lug face & protruding front axle cap
+        part.add_annulus_x(x_dome, 0.0, 0.0, 0.056, 0.135, segs, COL_STEEL_RIM, MAT_OPAQUE, facing_x=out_dir)
+        part.add_cylinder_x(x_dome + out_dir * 0.018, 0.0, 0.0, 0.056, 0.036, 16, COL_STEEL_HUB, MAT_OPAQUE, cap_left=True, cap_right=True)
+        bolt_x = x_dome + out_dir * 0.010
+        vent_x = (x_step + x_dome) * 0.5 + out_dir * 0.004
+
+    # 6 Lug nuts + 6 dark stamped ventilation holes around steel rim
     for k in range(6):
         ang = 2.0 * math.pi * k / 6.0
-        ly = 0.135 * math.sin(ang)
-        lz = 0.135 * math.cos(ang)
-        part.add_cylinder_x(x_dish + out_dir * 0.012, ly, lz, 0.016, 0.024, 8, COL_CHASSIS, MAT_OPAQUE)
-        # Ventilation slots (dark ovals around rim)
-        vy = 0.185 * math.sin(ang + math.pi / 6.0)
-        vz = 0.185 * math.cos(ang + math.pi / 6.0)
-        part.add_cylinder_x(x_dish + out_dir * 0.004, vy, vz, 0.022, 0.008, 8, COL_CHASSIS, MAT_OPAQUE)
+        ly = 0.098 * math.sin(ang)
+        lz = 0.098 * math.cos(ang)
+        part.add_cylinder_x(bolt_x, ly, lz, 0.013, 0.022, 6, COL_CHASSIS, MAT_OPAQUE)
+        vy = 0.158 * math.sin(ang + math.pi / 6.0)
+        vz = 0.158 * math.cos(ang + math.pi / 6.0)
+        part.add_cylinder_x(vent_x, vy, vz, 0.020, 0.010, 10, COL_CHASSIS, MAT_OPAQUE)
 
 
 def build_side_lower_wall_with_arches(part, x_outer, x_inner, z_rear, z_front, y_bot, y_top, arches, col_outer, col_inner, cutouts=None):
@@ -541,7 +633,7 @@ def build_side_lower_wall_with_arches(part, x_outer, x_inner, z_rear, z_front, y
     out_dir = 1.0 if x_outer > x_inner else -1.0
     dn_out = (out_dir, 0.0, 0.0)
     dn_in = (-out_dir, 0.0, 0.0)
-    x_tub = out_dir * 0.70  # deep vertical inner wall of wheelhouse tub
+    x_tub = out_dir * 0.60  # deep vertical inner wall (clears steered front wheel at 36 deg!)
 
     # Merge wheel arches and doorway cutouts into sorted non-overlapping intervals
     features = []
@@ -566,7 +658,24 @@ def build_side_lower_wall_with_arches(part, x_outer, x_inner, z_rear, z_front, y
             # Leave doorway open from y_bot..y_top for the hinged door & step well!
             continue
         elif kind == "solid":
-            part.add_box(min(x_outer, x_inner), max(x_outer, x_inner), y_bot, y_top, za, zb, col_outer, MAT_OPAQUE)
+            # Subdivide outer yellow skirt into ~0.28m grid so Dirt Town's per-vertex wheel
+            # mud/dirt splatter stays localized near arches instead of streaking across long quads!
+            nz_sub = max(1, int(math.ceil((zb - za) / 0.28)))
+            ny_sub = 4
+            dz_s = (zb - za) / nz_sub
+            dy_s = (y_top - y_bot) / ny_sub
+            for iz in range(nz_sub):
+                sza = za + iz * dz_s
+                szb = sza + dz_s
+                for iy in range(ny_sub):
+                    sya = y_bot + iy * dy_s
+                    syb = sya + dy_s
+                    part.add_quad((x_outer, sya, sza), (x_outer, syb, sza),
+                                  (x_outer, syb, szb), (x_outer, sya, szb),
+                                  col_outer, MAT_OPAQUE, desired_n=dn_out)
+            # Top, bottom, and end caps of lower wall box
+            part.add_box(min(x_outer, x_inner), max(x_outer, x_inner), y_bot, y_top, za, zb, col_outer, MAT_OPAQUE,
+                         faces=("-x" if out_dir > 0 else "+x", "+y", "-y", "+z", "-z"))
             # Clean cream interior lower panel on inside face
             part.add_quad((x_inner - out_dir * 0.002, y_bot + 0.42, za), (x_inner - out_dir * 0.002, y_top, za),
                           (x_inner - out_dir * 0.002, y_top, zb), (x_inner - out_dir * 0.002, y_bot + 0.42, zb),
@@ -615,28 +724,31 @@ def build_side_lower_wall_with_arches(part, x_outer, x_inner, z_rear, z_front, y
 
 
 def build_door_leaf(door_part, width_z=0.72, y_bot_rel=-1.08, y_top_rel=1.03, y_belt_rel=-0.42):
-    """Builds a Bohdan A092 inward-swinging pneumatic door leaf in local coordinates
-    around its front vertical hinge pivot at (0, 0, 0).
-    In closed position (angle = 0 deg):
-      - Hinge at z = 0.0, rear door edge at z = -width_z (-0.72 m)
-      - Outer face at x = -0.022 (curbside -X), inner face at x = +0.032
-    When opened (+86 deg about axis = [0, -1, 0]), the door swings INWARD into the
-    step well along its front cheek wall (matching the real Bohdan A092).
+    """Builds a Bohdan A092 inward-pivoting (plug/swing-arm) pneumatic door leaf in local
+    coordinates around its interior vertical drive shaft at (0, 0, 0) = (-0.87, 1.46, dz1 - 0.37).
+    In closed position (0 deg):
+      - Door sits flush with right bus wall at lx = -0.31 (world x = -1.18),
+        spanning lz in [-0.35, +0.37] (world z in [dz0, dz1]).
+      - OUT (yellow painted side) faces -X; BACK (cream interior + grab rail) faces +X.
+    When opened (+90 deg about axis = [0, +1, 0]):
+      - Door sweeps INWARD along the front cheek wall (z = dz1 - 0.06, x in [-1.22, -0.50]).
+      - OUT faces +Z (tucked forward against front cheek wall).
+      - BACK (interior side with grab rail) faces -Z (toward the passenger entry steps!).
     """
-    x_out = -0.022
-    x_in = 0.032
-    z0 = -width_z
-    z1 = 0.0
+    x_out = -0.332
+    x_in = -0.278
+    z0 = -0.35
+    z1 = z0 + width_z  # +0.37
 
-    # Clean single-leaf black outer door frame stiles & rails (matches real Bohdan A092 photo!)
+    # Clean single-leaf black outer door frame stiles & rails
     frame_t = 0.048
     door_part.add_box(x_out, x_in, y_bot_rel, y_top_rel, z0, z0 + frame_t, COL_BLACK_TRIM)       # rear stile
-    door_part.add_box(x_out, x_in, y_bot_rel, y_top_rel, z1 - frame_t, z1, COL_BLACK_TRIM)       # hinge stile
+    door_part.add_box(x_out, x_in, y_bot_rel, y_top_rel, z1 - frame_t, z1, COL_BLACK_TRIM)       # front stile
     door_part.add_box(x_out, x_in, y_bot_rel, y_bot_rel + 0.05, z0, z1, COL_BLACK_TRIM)          # bottom rubber skirt
     door_part.add_box(x_out, x_in, y_top_rel - 0.045, y_top_rel, z0, z1, COL_BLACK_TRIM)         # top rail
     door_part.add_box(x_out, x_in, y_belt_rel - 0.03, y_belt_rel + 0.03, z0, z1, COL_BLACK_TRIM) # window sill bar
 
-    # Yellow painted lower door panel (outer face) + cream inner backing
+    # Yellow painted lower door panel (OUT face, -X) + cream interior panel (BACK face, +X)
     door_part.add_box(x_out + 0.004, x_in - 0.016, y_bot_rel + 0.05, y_belt_rel - 0.03, z0 + frame_t, z1 - frame_t, COL_YELLOW)
     door_part.add_quad((x_in - 0.014, y_bot_rel + 0.05, z0 + frame_t),
                        (x_in - 0.014, y_belt_rel - 0.03, z0 + frame_t),
@@ -644,8 +756,15 @@ def build_door_leaf(door_part, width_z=0.72, y_bot_rel=-1.08, y_top_rel=1.03, y_
                        (x_in - 0.014, y_bot_rel + 0.05, z1 - frame_t),
                        COL_INT_WALL, MAT_OPAQUE, desired_n=(1, 0, 0))
 
-    # Yellow interior door grab rail on inner face (visible when door swings open!)
+    # Yellow interior grab rail on BACK face (clearly visible facing steps when open!)
     door_part.add_tube([(x_in + 0.032, -0.25, z0 + 0.14), (x_in + 0.032, 0.35, z0 + 0.14)], 0.015, 6, COL_HANDRAIL)
+
+    # Authentic Bohdan A092 vertical pneumatic drive shaft tucked beside the front stile
+    # (lx = -0.23, lz = +0.30 -> stays clear to the right of the doorway, never blocking passengers!)
+    sx_sh, sz_sh = -0.23, 0.30
+    door_part.add_tube([(sx_sh, y_bot_rel + 0.12, sz_sh), (sx_sh, y_top_rel - 0.02, sz_sh)], 0.015, 8, COL_CHASSIS)
+    door_part.add_tube([(sx_sh, y_top_rel - 0.06, sz_sh), (x_in, y_top_rel - 0.06, sz_sh)], 0.013, 6, COL_CHASSIS)
+    door_part.add_tube([(sx_sh, y_belt_rel, sz_sh), (x_in, y_belt_rel, sz_sh)], 0.013, 6, COL_CHASSIS)
 
 
 def build_license_plate(part, plate_text, cx, cy, z_pos, facing_z=1.0):
@@ -802,9 +921,9 @@ def build_bohdan_mesh(out_path):
     rb_r = mb.add_part("rear_backup_right", "body", (0.0, 0.0, 0.0))
     exhaust = mb.add_part("rear_exhaust", "body", (0.0, 0.0, 0.0))
 
-    # Hinged passenger door parts (parent="body", pivoted at front hinge edges, swing inward!)
-    door_front = mb.add_part("door_front", "body", (-1.18, 1.46, 1.32))
-    door_rear = mb.add_part("door_rear", "body", (-1.18, 1.46, -2.46))
+    # Hinged passenger door parts (parent="body", pivoted at interior drive shaft (-0.87, 1.46, dz1 - 0.37))
+    door_front = mb.add_part("door_front", "body", (-0.87, 1.46, 0.95))
+    door_rear = mb.add_part("door_rear", "body", (-0.87, 1.46, -2.83))
 
     # Steering wheel (root-level moving part with required empty marker children)
     cab_wheel = mb.add_part("cab_wheel", None, (0.66, 1.62, 2.86))
@@ -812,11 +931,11 @@ def build_bohdan_mesh(out_path):
     mb.add_part("cab_wheel_grip_l", "cab_wheel", (0.20, 0.04, 0.03))
     mb.add_part("cab_wheel_grip_r", "cab_wheel", (-0.20, 0.04, 0.03))
 
-    # 4 independent root wheels (exact axle coordinates from bohdan.toml)
-    w_fl = mb.add_part("wheel_fl", None, (0.96, 0.48, 1.95))
-    w_fr = mb.add_part("wheel_fr", None, (-0.96, 0.48, 1.95))
-    w_rl = mb.add_part("wheel_rl", None, (0.96, 0.48, -1.85))
-    w_rr = mb.add_part("wheel_rr", None, (-0.96, 0.48, -1.85))
+    # 4 independent root wheels (exact axle coordinates from bohdan.toml: track=1.88, y=0.45)
+    w_fl = mb.add_part("wheel_fl", None, (0.94, 0.45, 1.95))
+    w_fr = mb.add_part("wheel_fr", None, (-0.94, 0.45, 1.95))
+    w_rl = mb.add_part("wheel_rl", None, (0.94, 0.45, -1.85))
+    w_rr = mb.add_part("wheel_rr", None, (-0.94, 0.45, -1.85))
 
     # -----------------------------------------------------------------------
     # Master Dimensions (meters)
@@ -827,44 +946,50 @@ def build_bohdan_mesh(out_path):
     Z_FRONT = 3.55
     Z_WINDSHIELD_TOP = 3.22
     Z_WINDSHIELD_BOT = 3.52
-    Y_SKIRT = 0.36
+    Y_SKIRT = 0.35
     Y_FLOOR = 0.84
     Y_BELT = 1.50
     Y_WIN_TOP = 2.52
     Y_ROOF_SIDE = 2.68
     Y_ROOF_TOP = 2.80
 
-    # Tight, authentic Bohdan A092 wheel arches: (z_center, arch_radius, arch_y_center)
-    # At rest wheel sits at y ~ 0.42 -> top of 0.44m tire at 0.86m, arch top at 0.90m (~4-6 cm gap!)
-    arches = [(1.95, 0.48, 0.42), (-1.85, 0.48, 0.42)]
+    # Tight, authentic Bohdan A092 wheel arches matched to 0.40 m commercial tires:
+    # Arch top at 0.42 + 0.47 = 0.89 m -> clears full bump compression (~0.84 m) with zero clipping!
+    arches = [(1.95, 0.47, 0.42), (-1.85, 0.47, 0.42)]
 
     # -----------------------------------------------------------------------
-    # 1. UNDERBODY CHASSIS FRAME, SEALED FLOOR & WHEELHOUSE HUMPS
+    # 1. UNDERBODY CHASSIS FRAME, SEALED FLOOR & CLEAR WHEELHOUSE WELLS
     # -----------------------------------------------------------------------
-    # Dark steel chassis frame rails + full-length central underbody pan
-    body.add_box(-0.72, 0.72, 0.44, Y_FLOOR - 0.02, Z_REAR + 0.14, Z_FRONT - 0.14, COL_CHASSIS)
-    # Full-width sealed dark belly pans between wheel wells (prevents seeing into cabin from underneath!)
-    body.add_box(-1.12, 1.12, 0.44, Y_FLOOR - 0.02, 2.52, Z_FRONT - 0.14, COL_CHASSIS)       # ahead of front wheels
-    body.add_box(-1.12, 1.12, 0.44, Y_FLOOR - 0.02, -1.28, 0.58, COL_CHASSIS)               # mid cabin (clears front step well)
-    body.add_box(-0.62, 1.12, 0.44, Y_FLOOR - 0.02, 0.58, 1.38, COL_CHASSIS)                # left side opposite front door step well
-    body.add_box(-0.62, 1.12, 0.44, Y_FLOOR - 0.02, -3.22, -2.42, COL_CHASSIS)              # left side opposite rear door step well
+    # Dark steel central chassis frame rails (strictly inside x_tub = +-0.60 m -> never clips wheels!)
+    body.add_box(-0.58, 0.58, 0.44, Y_FLOOR - 0.02, Z_REAR + 0.14, Z_FRONT - 0.14, COL_CHASSIS)
+    # Full-width sealed dark belly pans strictly BETWEEN wheel arches (zero overlap with wheel wells!)
+    body.add_box(-1.12, 1.12, 0.44, Y_FLOOR - 0.02, 2.44, Z_FRONT - 0.14, COL_CHASSIS)       # ahead of front wheels
+    body.add_box(-1.12, 1.12, 0.44, Y_FLOOR - 0.02, -1.36, 0.58, COL_CHASSIS)               # mid cabin (clears rear arch & front step well)
+    body.add_box(-0.58, 1.12, 0.44, Y_FLOOR - 0.02, 0.58, 1.46, COL_CHASSIS)                # left side opposite front door step well
+    body.add_box(-0.58, 1.12, 0.44, Y_FLOOR - 0.02, -3.22, -2.34, COL_CHASSIS)              # left side opposite rear door step well
     body.add_box(-1.12, 1.12, 0.44, Y_FLOOR - 0.02, Z_REAR + 0.14, -3.22, COL_CHASSIS)      # behind rear door
 
     # Axles visual beams underneath
-    body.add_box(-0.88, 0.88, 0.46, 0.58, 1.88, 2.02, COL_CHASSIS)
-    body.add_box(-0.88, 0.88, 0.44, 0.60, -1.94, -1.76, COL_CHASSIS)
+    body.add_box(-0.84, 0.84, 0.42, 0.52, 1.88, 2.02, COL_CHASSIS)
+    body.add_box(-0.84, 0.84, 0.40, 0.54, -1.94, -1.76, COL_CHASSIS)
 
-    # Cabin interior floor deck (notched around the two right-side recessed door step wells!)
-    cab_int.add_box(-0.62, (W_HALF - WALL_T), Y_FLOOR - 0.04, Y_FLOOR, Z_REAR + 0.08, Z_WINDSHIELD_BOT - 0.06, COL_FLOOR)
-    cab_int.add_box(-(W_HALF - WALL_T), -0.62, Y_FLOOR - 0.04, Y_FLOOR, 1.32, Z_WINDSHIELD_BOT - 0.06, COL_FLOOR)
-    cab_int.add_box(-(W_HALF - WALL_T), -0.62, Y_FLOOR - 0.04, Y_FLOOR, -2.46, 0.60, COL_FLOOR)
-    cab_int.add_box(-(W_HALF - WALL_T), -0.62, Y_FLOOR - 0.04, Y_FLOOR, Z_REAR + 0.08, -3.18, COL_FLOOR)
+    # Cabin interior floor deck:
+    # 1) Full-length center aisle strictly between the inner wheelhouse tubs (-0.60..+0.60)
+    cab_int.add_box(-0.60, 0.60, Y_FLOOR - 0.04, Y_FLOOR, Z_REAR + 0.08, Z_WINDSHIELD_BOT - 0.06, COL_FLOOR)
+    # 2) Left side floor (+0.60..+1.105) strictly GAPPED around front (1.46..2.44) & rear (-2.34..-1.36) wheel wells!
+    for fz0, fz1 in [(Z_REAR + 0.08, -2.34), (-1.36, 1.46), (2.44, Z_WINDSHIELD_BOT - 0.06)]:
+        cab_int.add_box(0.60, W_HALF - WALL_T, Y_FLOOR - 0.04, Y_FLOOR, fz0, fz1, COL_FLOOR)
+    # 3) Right side floor (-1.105..-0.60) strictly GAPPED around wheel wells AND curbside door step wells!
+    for fz0, fz1 in [(Z_REAR + 0.08, -3.18), (-1.36, 0.60), (2.44, Z_WINDSHIELD_BOT - 0.06)]:
+        cab_int.add_box(-(W_HALF - WALL_T), -0.60, Y_FLOOR - 0.04, Y_FLOOR, fz0, fz1, COL_FLOOR)
 
-    # Solid interior wheelhouse humps inside cabin (completely seals top of wheel arches!)
+    # Interior wheelhouse arch cap sits ABOVE the curved arch top (y = 0.90..0.94) so it NEVER
+    # pokes down into the wheel arch or clips the tire!
     for sx in (-1.0, 1.0):
-        x0, x1 = (0.68, W_HALF - WALL_T) if sx > 0 else (-(W_HALF - WALL_T), -0.68)
+        x0, x1 = (0.60, W_HALF - WALL_T) if sx > 0 else (-(W_HALF - WALL_T), -0.60)
         for az, ar, ay in arches:
-            cab_int.add_box(x0, x1, Y_FLOOR - 0.04, ay + ar + 0.03, az - ar - 0.02, az + ar + 0.02, COL_FLOOR)
+            y_cap = ay + ar + 0.01
+            cab_int.add_box(x0, x1, y_cap, y_cap + 0.035, az - ar, az + ar, COL_FLOOR)
 
     # Recessed passenger entry step wells at both curbside (-X) doorways!
     # Low flat entry deck near front hinge wall so inward-swinging door clears cleanly!
@@ -1169,15 +1294,25 @@ def build_bohdan_mesh(out_path):
     # -----------------------------------------------------------------------
     # 8. INTERIOR CABIN: CURTAINS, GREEN SEATS, DASH, GRAB POLES, ROUTE 578
     # -----------------------------------------------------------------------
-    # Dark blue curtains with gold fringe along top of side windows & windshield (straight from photo!)
-    for sx in (-1.0, 1.0):
-        cx = sx * (W_HALF - WALL_T - 0.025)
-        cab_int.add_quad((cx, 2.16, Z_REAR + 0.20), (cx, 2.16, Z_WINDSHIELD_TOP - 0.12),
-                         (cx, 2.48, Z_WINDSHIELD_TOP - 0.12), (cx, 2.48, Z_REAR + 0.20),
-                         COL_CURTAIN_BLUE, MAT_OPAQUE, desired_n=(sx, 0, 0), double_sided=True)
-        cab_int.add_quad((cx, 2.11, Z_REAR + 0.20), (cx, 2.11, Z_WINDSHIELD_TOP - 0.12),
-                         (cx, 2.16, Z_WINDSHIELD_TOP - 0.12), (cx, 2.16, Z_REAR + 0.20),
-                         COL_CURTAIN_FRINGE, MAT_OPAQUE, desired_n=(sx, 0, 0), double_sided=True)
+    # Dark blue curtains with gold fringe along top of side windows & windshield
+    # (gapped across both right-side doorways — no curtains inside bus doors!)
+    # Left (+X) side: continuous along passenger windows
+    cx_l = W_HALF - WALL_T - 0.025
+    cab_int.add_quad((cx_l, 2.16, Z_REAR + 0.20), (cx_l, 2.16, Z_WINDSHIELD_TOP - 0.12),
+                     (cx_l, 2.48, Z_WINDSHIELD_TOP - 0.12), (cx_l, 2.48, Z_REAR + 0.20),
+                     COL_CURTAIN_BLUE, MAT_OPAQUE, desired_n=(1, 0, 0), double_sided=True)
+    cab_int.add_quad((cx_l, 2.11, Z_REAR + 0.20), (cx_l, 2.11, Z_WINDSHIELD_TOP - 0.12),
+                     (cx_l, 2.16, Z_WINDSHIELD_TOP - 0.12), (cx_l, 2.16, Z_REAR + 0.20),
+                     COL_CURTAIN_FRINGE, MAT_OPAQUE, desired_n=(1, 0, 0), double_sided=True)
+    # Right (-X) side: only in window bays, skipping rear door (-3.18..-2.46) & front door (0.60..1.32)
+    cx_r = -(W_HALF - WALL_T - 0.025)
+    for cz0, cz1 in [(Z_REAR + 0.18, -3.22), (-2.42, 0.56), (1.36, Z_WINDSHIELD_TOP - 0.12)]:
+        cab_int.add_quad((cx_r, 2.16, cz0), (cx_r, 2.16, cz1),
+                         (cx_r, 2.48, cz1), (cx_r, 2.48, cz0),
+                         COL_CURTAIN_BLUE, MAT_OPAQUE, desired_n=(-1, 0, 0), double_sided=True)
+        cab_int.add_quad((cx_r, 2.11, cz0), (cx_r, 2.11, cz1),
+                         (cx_r, 2.16, cz1), (cx_r, 2.16, cz0),
+                         COL_CURTAIN_FRINGE, MAT_OPAQUE, desired_n=(-1, 0, 0), double_sided=True)
     # Front windshield top sun curtain valance
     cab_int.add_quad((-1.02, 2.32, Z_WINDSHIELD_TOP - 0.02), (1.02, 2.32, Z_WINDSHIELD_TOP - 0.02),
                      (1.02, 2.49, Z_WINDSHIELD_TOP - 0.06), (-1.02, 2.49, Z_WINDSHIELD_TOP - 0.06),

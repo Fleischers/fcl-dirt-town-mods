@@ -14,8 +14,8 @@ function step(dt: number)
 	local fAng = machine.joint("door_front_hinge")
 	local rAng = machine.joint("door_rear_hinge")
 	if open then
-		frontRam:ask(if fAng < 84 then 1 else 0, 1)
-		rearRam:ask(if rAng < 84 then 1 else 0, 1)
+		frontRam:ask(if fAng < 88 then 1 else 0, 1)
+		rearRam:ask(if rAng < 88 then 1 else 0, 1)
 	else
 		frontRam:ask(if fAng > 0.6 then -1 else 0, 1)
 		rearRam:ask(if rAng > 0.6 then -1 else 0, 1)

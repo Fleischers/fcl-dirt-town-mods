@@ -19,52 +19,56 @@ mass = 5200
 center_of_mass = [0.0, 1.02, -0.08]
 damping = { linear = 0.06, angular = 0.45 }
 solver = { velocity_steps = 40, position_steps = 12 }
+# Ground-bearing chamfered hull + loose grain interaction (exact pattern used by KrAZ, GAZ-66, Tatra 148)
+hull = true
+grains = true
+nose = { run = 0.40, rise = 0.10 }
 shape = [
-  # Narrow lower steel frame rail (full wheel-arch clearance)
-  { box = [0.70, 0.24, 3.55], at = [0.0, 0.72, -0.15] },
-  # Main cabin upper shell above wheel arches
+  # Box 0: sole ground-bearing hull skid (bottom = 0.46 m, nose chamfer up to 0.56 m)
+  { box = [0.70, 0.24, 3.55], at = [0.0, 0.70, -0.15] },
+  # Main cabin upper shell above wheel arches (bottom = 1.12 m >= 0.57 m)
   { box = [1.14, 0.80, 3.44], at = [0.0, 1.92, -0.18] },
-  # Front lower nose / bumper
-  { box = [1.12, 0.42, 0.46], at = [0.0, 0.88, 3.06] },
-  # Rear lower overhang / bumper
-  { box = [1.12, 0.42, 0.62], at = [0.0, 0.88, -3.20] },
-  # Roof cap
+  # Front lower nose / bumper (bottom = 0.62 m >= 0.57 m)
+  { box = [1.12, 0.30, 0.46], at = [0.0, 0.92, 3.06] },
+  # Rear lower overhang / bumper (bottom = 0.62 m >= 0.57 m)
+  { box = [1.12, 0.30, 0.62], at = [0.0, 0.92, -3.20] },
+  # Roof cap (bottom = 2.66 m >= 0.57 m)
   { box = [1.06, 0.08, 3.30], at = [0.0, 2.74, -0.22] }
 ]
 
 [wheels]
-radius = 0.44
-width = 0.26
-mass = 95
-rim_radius = 0.25
+radius = 0.40
+width = 0.225
+mass = 85
+rim_radius = 0.235
 suspension_min = 0.02
-suspension_max = 0.13
+suspension_max = 0.12
 suspension_freq = 2.4
 suspension_damping = 0.96
 tyre_freq = 3.3
 tyre_damping = 0.95
 tyre_pressure = 260
 friction = 1.0
-longitudinal_friction = 0.72
-lateral_friction = 0.62
+longitudinal_friction = 0.74
+lateral_friction = 0.64
 wear = 2
 shear_gain = 5
-compact_depth = 0.08
+compact_depth = 0.10
 
 [[axle]]
 name = "front_axle"
 body = "chassis"
 z = 1.95
-y = 0.48
-track = 1.92
+y = 0.45
+track = 1.88
 mount = "strut"
 
 [[axle]]
 name = "rear_axle"
 body = "chassis"
 z = -1.85
-y = 0.48
-track = 1.92
+y = 0.45
+track = 1.88
 mount = "strut"
 
 [[seat]]
@@ -153,7 +157,7 @@ reverse_ratios = [-5.0]
 differential_ratio = 4.6
 four_wheel_drive = false
 limited_slip = 1.2
-steer_max_deg = 40
+steer_max_deg = 36
 steer_rate = 1.45
 brake_torque = 9500
 max_speed = 25.0
@@ -202,49 +206,50 @@ kind = "press"
 key = "O"
 pad = "Y"
 
-# Hinged pneumatic front & rear curbside doors (swing 86 deg INWARD on O, like real Bohdan A092!)
+# Hinged pneumatic front & rear curbside doors (interior swing-arm pivot: +90 deg about +Y
+# tucks OUT face forward against front cheek wall, with BACK interior face facing the steps!)
 [[body]]
 name = "door_front"
 part = "door_front"
 drawn = "joint"
-origin = [-1.18, 1.46, 1.32]
+origin = [-0.87, 1.46, 0.95]
 mass = 24
-center_of_mass = [-1.18, 1.46, 0.96]
+center_of_mass = [-1.10, 1.46, 0.95]
 inertia = [8.0, 4.0, 8.0]
 solver = { velocity_steps = 40, position_steps = 12 }
-shape = [{ box = [0.02, 0.04, 0.04], at = [-1.18, 1.46, 1.32], ground = false }]
+shape = [{ box = [0.02, 0.04, 0.04], at = [-0.87, 1.46, 0.95], ground = false }]
 
 [[joint]]
 name = "door_front_hinge"
 kind = "hinge"
 parent = "chassis"
 child = "door_front"
-at = [-1.18, 1.46, 1.32]
-axis = [0.0, -1.0, 0.0]
+at = [-0.87, 1.46, 0.95]
+axis = [0.0, 1.0, 0.0]
 min_deg = 0
-max_deg = 86
+max_deg = 90
 start_deg = 0
 
 [[body]]
 name = "door_rear"
 part = "door_rear"
 drawn = "joint"
-origin = [-1.18, 1.46, -2.46]
+origin = [-0.87, 1.46, -2.83]
 mass = 24
-center_of_mass = [-1.18, 1.46, -2.82]
+center_of_mass = [-1.10, 1.46, -2.83]
 inertia = [8.0, 4.0, 8.0]
 solver = { velocity_steps = 40, position_steps = 12 }
-shape = [{ box = [0.02, 0.04, 0.04], at = [-1.18, 1.46, -2.46], ground = false }]
+shape = [{ box = [0.02, 0.04, 0.04], at = [-0.87, 1.46, -2.83], ground = false }]
 
 [[joint]]
 name = "door_rear_hinge"
 kind = "hinge"
 parent = "chassis"
 child = "door_rear"
-at = [-1.18, 1.46, -2.46]
-axis = [0.0, -1.0, 0.0]
+at = [-0.87, 1.46, -2.83]
+axis = [0.0, 1.0, 0.0]
 min_deg = 0
-max_deg = 86
+max_deg = 90
 start_deg = 0
 
 [[pump]]

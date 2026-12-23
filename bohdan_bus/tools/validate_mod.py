@@ -28,6 +28,27 @@ def main():
         assert veh_toml["model"].get("inside"), "[model] see = true requires a non-empty inside = [...] list"
     for sk, sv in veh_toml.get("scripts", {}).items():
         assert (mod_dir / sv).exists(), f"Missing script {sk} = {sv}"
+    for bdef in veh_toml.get("body", []):
+        if "cut" in bdef:
+            for forbidden in ("damping", "solver", "friction"):
+                assert forbidden not in bdef, f"Body '{bdef['name']}' has both 'cut' and '{forbidden}' (rejected by Dirt Town)"
+        if bdef.get("grains"):
+            for sh in bdef.get("shape", []):
+                assert "grains" not in sh, f"Body '{bdef['name']}' sets grains=true on body AND shape (rejected by Dirt Town)"
+        if "nose" in bdef:
+            assert bdef.get("hull") is True, f"Body '{bdef['name']}' sets 'nose' without 'hull = true' (rejected by Dirt Town)"
+        if bdef.get("hull") is True and len(bdef.get("shape", [])) > 1:
+            s0 = bdef["shape"][0]
+            base_bot = s0["at"][1] - s0["box"][1]
+            rise = bdef.get("nose", {}).get("rise", 0.0)
+            min_other = base_bot + rise + 0.01
+            for idx_s, sh in enumerate(bdef["shape"][1:], start=1):
+                if "box" in sh:
+                    bot = sh["at"][1] - sh["box"][1]
+                    assert bot >= min_other - 1e-6, (
+                        f"Body '{bdef['name']}' box {idx_s} bottom {bot:.3f} < required {min_other:.3f} "
+                        f"(box0 bottom {base_bot:.3f} + nose rise {rise:.3f} + 0.01)"
+                    )
     print(f"OK: Parsed mod.toml (format={mod_toml['format']}, id={mod_toml['id']}, author={mod_toml['author']})")
 
     # 3. Validate DIGM v2 binary integrity
