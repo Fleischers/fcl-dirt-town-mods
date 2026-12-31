@@ -1,0 +1,258 @@
+name = "Kickr Core 2 Trainer Buggy"
+
+# Dirt Town Format 2 + Extended Luau two-way Smart Trainer vehicle.
+# Coordinate system: +x left (driver side), +y up (ground = 0), +z forward.
+# Steering (Left Stick X) & Braking (D-Pad Left / LT) remain on your Xbox controller while
+# live pedaling Watts/Cadence from the Node.js Kickr Bridge drive forward throttle.
+
+[scripts]
+step = "kickr_trainer.luau"
+render = "kickr_hud.luau"
+
+[model]
+file = "kickr_buggy.mesh"
+lit = ["hud_bar_", "hud_needle"]
+rig = "kickr_buggy_rig.toml"
+frames = [{ body = "chassis" }]
+
+[[body]]
+name = "chassis"
+part = "body"
+mass = 780
+center_of_mass = [0.0, 0.54, 0.02]
+damping = { linear = 0.05, angular = 0.38 }
+solver = { velocity_steps = 40, position_steps = 12 }
+hull = true
+grains = true
+nose = { run = 0.35, rise = 0.08 }
+shape = [
+  # Box 0: ground-bearing hull skid (bottom = 0.36 m, nose rise 0.08 -> min_other >= 0.45 m)
+  { box = [0.58, 0.16, 1.05], at = [0.0, 0.52, 0.0] },
+  # Rollcage & rider cockpit (bottom = 0.68 m >= 0.45 m)
+  { box = [0.56, 0.42, 0.90], at = [0.0, 1.10, -0.04] },
+  # Front bumper / nose (bottom = 0.56 m >= 0.45 m)
+  { box = [0.52, 0.16, 0.36], at = [0.0, 0.72, 1.28] },
+  # Rear trainer flywheel rack (bottom = 0.58 m >= 0.45 m)
+  { box = [0.54, 0.16, 0.34], at = [0.0, 0.74, -1.28] }
+]
+
+# Internal non-colliding gravity pendulum inclinometer so Luau can read exact 60 Hz chassis
+# pitch angle via `machine.joint("pitch_sensor")` even on bridges, ramps, and dug mud piles.
+[[body]]
+name = "pitch_bob"
+part = "pitch_bob"
+drawn = "joint"
+origin = [0.0, 0.80, 0.0]
+mass = 2.5
+center_of_mass = [0.0, 0.55, 0.0]
+inertia = [0.4, 0.4, 0.4]
+damping = { linear = 0.30, angular = 5.0 }
+solver = { velocity_steps = 40, position_steps = 12 }
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.80, 0.0], ground = false }]
+
+[[joint]]
+name = "pitch_sensor"
+kind = "hinge"
+parent = "chassis"
+child = "pitch_bob"
+at = [0.0, 0.80, 0.0]
+axis = [-1.0, 0.0, 0.0]
+min_deg = -45
+max_deg = 45
+start_deg = 0
+
+[wheels]
+radius = 0.38
+width = 0.25
+mass = 26
+rim_radius = 0.22
+suspension_min = 0.03
+suspension_max = 0.20
+suspension_freq = 2.15
+suspension_damping = 0.90
+tyre_freq = 3.5
+tyre_damping = 0.95
+tyre_pressure = 140
+friction = 1.18
+longitudinal_friction = 0.86
+lateral_friction = 0.75
+wear = 2
+shear_gain = 5
+compact_depth = 0.05
+
+[[axle]]
+name = "front_axle"
+body = "chassis"
+z = 1.18
+y = 0.44
+track = 1.42
+mount = "strut"
+
+[[axle]]
+name = "rear_axle"
+body = "chassis"
+z = -1.18
+y = 0.44
+track = 1.42
+mount = "strut"
+
+[[seat]]
+name = "cab"
+body = "chassis"
+part = "seat"
+spring = { hz = 2.0, damping = 0.75, travel = 0.02 }
+eye = [0.0, 1.56, 0.12]
+fov_deg = 85
+chase_focus = { body = "chassis", at = [0.0, 1.05, 0.0] }
+chase_set = "drive"
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 0.8
+idle_rpm = 950
+rated_rpm = 6500
+
+[[road_drive]]
+name = "drive"
+engine = "engine"
+axles = ["front_axle", "rear_axle"]
+throttle = "throttle.value"
+steer = "steer.value"
+brake = "service.value"
+park = "park.value"
+engine_torque = 210
+gear_ratios = [5.2, 3.5, 2.4, 1.75, 1.28]
+reverse_ratios = [-5.8]
+differential_ratio = 6.8
+four_wheel_drive = true
+limited_slip = 1.4
+steer_max_deg = 34
+steer_rate = 1.8
+brake_torque = 2200
+max_speed = 26.0
+torque_curve = [0.85, 1.0, 0.82]
+torque_peak_at = 0.58
+shift_up_frac = 0.93
+shift_down_idle = 1.6
+engine_inertia = 0.42
+
+[[control]]
+name = "throttle"
+label = "Kickr Pedal Drive / Reverse"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "RT / LT"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer (Xbox Left Stick)"
+kind = "axis"
+ends = ["right", "left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "service"
+label = "Service brake (Xbox D-Pad Left / Space)"
+kind = "hold"
+key = "Space"
+pad = "d-pad left"
+
+[[control]]
+name = "park"
+label = "Parking brake (Xbox D-Pad Right / B)"
+kind = "hold"
+key = "B"
+pad = "d-pad right"
+
+[[control]]
+name = "hud_toggle"
+label = "Toggle Kickr Telemetry Overlay"
+kind = "press"
+key = "H"
+pad = "Y"
+
+[[driver]]
+seat = "cab"
+clip = "Drive_Truck"
+on = "seat"
+hands = [{ part = "rim", mark = "grip_l" }, { part = "rim", mark = "grip_r" }]
+feet = [{}, {}]
+[driver.rim]
+wheel_ratio = 3.2
+wheel_rate_deg = 440
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.30
+load_lift = 0.55
+cab_fan = 0.0
+cylinders = 2
+strokes = 4
+ignition = "spark"
+firing_order = [1, 2]
+runners_m = [0.38, 0.42]
+runner_loss_db = 5.0
+pipe_m = 1.2
+muffler_m = 0.50
+muffler_area = 5.5
+stack_m = 0.45
+packing_hz = 700
+outlet_hz = 1250
+knock = 0.18
+block_modes_hz = [310, 520, 830, 1300, 2150]
+mode_q = 11.0
+valves = 0.32
+turbo = 1.0
+spool_s = 0.50
+fan = 0.15
+intake = 0.70
+intake_hz = 110
+idle_charge = 0.24
+wander = 0.008
+
+[[lamp]]
+part = "headlamp_left"
+at = [0.36, 0.92, 1.56]
+aim = [0.0, -0.08, 1.0]
+
+[[lamp]]
+part = "headlamp_right"
+at = [-0.36, 0.92, 1.56]
+aim = [0.0, -0.08, 1.0]
+
+[[lamp]]
+part = "rear_lamp_left"
+kind = "tail"
+at = [0.38, 0.92, -1.56]
+aim = [0.0, -0.08, -1.0]
+
+[[lamp]]
+part = "rear_lamp_right"
+kind = "tail"
+at = [-0.38, 0.92, -1.56]
+aim = [0.0, -0.08, -1.0]
+
+[exhaust]
+part = "rear_exhaust"
+at = [-0.28, 0.64, -1.58]
+aim = [0.0, -0.10, -1.0]
+
+[[recovery]]
+body = "chassis"
+side = "front"
+name = "front tow eye"
+at = [0.0, 0.62, 1.62]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "rear"
+name = "rear tow eye"
+at = [0.0, 0.62, -1.62]
+drawn = false

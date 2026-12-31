@@ -9,3 +9,7 @@ __pycache__/
 # Blender backup files
 *.blend1
 *.blend2
+
+# Node.js Trainer Bridge build artifacts
+bicycle/bridge/node_modules/
+bicycle/bridge/dist/

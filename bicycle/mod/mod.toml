@@ -1,0 +1,9 @@
+format = 2
+id = "kickr_trainer_mod"
+name = "Wahoo Kickr Core 2 Smart Trainer Buggy"
+author = "Fleischers"
+version = 1
+
+[[item]]
+id = "kickr_trainer_buggy"
+file = "kickr_buggy.toml"
