@@ -1,0 +1,22 @@
+{
+  "source": "fabdem_v1.2_bare_earth",
+  "width": 1024,
+  "height": 1024,
+  "min_elevation_asl_m": 97.705,
+  "max_elevation_asl_m": 160.253,
+  "bbox": {
+    "site_name": "novi_petrivtsi",
+    "size_m": 1024.0,
+    "cells": 4096,
+    "cell_size_m": 0.25,
+    "center_lat": 50.63145,
+    "center_lon": 30.4491,
+    "rotation_deg": 40.0,
+    "lat_min": 50.624966,
+    "lat_max": 50.637934,
+    "lon_min": 30.438905,
+    "lon_max": 30.459295,
+    "meters_per_deg_lat": 111241.211,
+    "meters_per_deg_lon": 70752.329
+  }
+}

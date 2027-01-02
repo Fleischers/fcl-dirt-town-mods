@@ -13,3 +13,7 @@ __pycache__/
 # Node.js Trainer Bridge build artifacts
 bicycle/bridge/node_modules/
 bicycle/bridge/dist/
+
+# Map geodata tile caches & private photo EXIF dumps
+novi_petrivtsi_map/data/tile_cache/
+novi_petrivtsi_map/data/reference_photos_gps.json

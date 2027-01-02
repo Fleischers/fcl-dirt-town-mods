@@ -1,0 +1,39 @@
+{
+  "site_name": "novi_petrivtsi",
+  "version": 3,
+  "profile": "full",
+  "dem_source": "fabdem_v1.2_bare_earth",
+  "osm_loaded": true,
+  "roads_count": 36,
+  "water_level_rows": 16,
+  "forest_floor_rows": 1,
+  "tree_brush_rows": 89,
+  "field_base_height_m": 10.0,
+  "local_low_m": 4.6,
+  "local_high_m": 65.288,
+  "kyiv_sea_world_y_m": 18.0,
+  "ravine_pond_world_y_m": 35.91,
+  "spawn_xz_m": [
+    399.4,
+    366.8
+  ],
+  "hauling_yard_xz_m": [
+    46.0,
+    888.0
+  ],
+  "bbox": {
+    "site_name": "novi_petrivtsi",
+    "size_m": 1024.0,
+    "cells": 4096,
+    "cell_size_m": 0.25,
+    "center_lat": 50.63145,
+    "center_lon": 30.4491,
+    "rotation_deg": 40.0,
+    "lat_min": 50.624966,
+    "lat_max": 50.637934,
+    "lon_min": 30.438905,
+    "lon_max": 30.459295,
+    "meters_per_deg_lat": 111241.211,
+    "meters_per_deg_lon": 70752.329
+  }
+}
